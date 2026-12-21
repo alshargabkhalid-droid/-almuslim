@@ -30,14 +30,13 @@ class HijriRamadanService {
   ];
 
   static HijriDateInfo getAdjustedHijriDate({
-    DateTime? date,
-    int adjustmentDays = 0,
+    int dayOffset = 0,
   }) {
-    final selectedDate = (date ?? DateTime.now()).add(
-      Duration(days: adjustmentDays),
+    final date = DateTime.now().add(
+      Duration(days: dayOffset),
     );
 
-    final hijri = _gregorianToHijri(selectedDate);
+    final hijri = _gregorianToHijri(date);
 
     return HijriDateInfo(
       hDay: hijri.$1,
@@ -47,12 +46,21 @@ class HijriRamadanService {
     );
   }
 
-  static bool get isRamadan {
-    return getAdjustedHijriDate().hMonth == 9;
+  static bool isRamadan({
+    int dayOffset = 0,
+  }) {
+    return getAdjustedHijriDate(
+      dayOffset: dayOffset,
+    ).hMonth == 9;
   }
 
-  static int get currentRamadanDay {
-    final hijri = getAdjustedHijriDate();
+  static int currentRamadanDay({
+    int dayOffset = 0,
+  }) {
+    final hijri = getAdjustedHijriDate(
+      dayOffset: dayOffset,
+    );
+
     return hijri.hMonth == 9 ? hijri.hDay : 0;
   }
 
@@ -75,7 +83,8 @@ class HijriRamadanService {
     final l3 = l2 -
         ((30 - j) / 15).floor() *
             ((17719 * j) / 50).floor() -
-        (j / 16).floor() * ((15238 * j) / 43).floor() +
+        (j / 16).floor() *
+            ((15238 * j) / 43).floor() +
         29;
 
     final month = ((24 * l3) / 709).floor();
@@ -85,7 +94,11 @@ class HijriRamadanService {
     return (day, month, year);
   }
 
-  static int _julianDay(int year, int month, int day) {
+  static int _julianDay(
+    int year,
+    int month,
+    int day,
+  ) {
     final a = ((14 - month) / 12).floor();
     final y = year + 4800 - a;
     final m = month + 12 * a - 3;
