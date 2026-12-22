@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -34,6 +34,53 @@ jobs:
 
       - name: Generate Android platform
         run: flutter create . --platforms=android
+
+      - name: Enable Android Core Library Desugaring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle.kts")
+          if not p.exists():
+              p = Path("android/app/build.gradle")
+
+          if not p.exists():
+              raise SystemExit("Android Gradle file not found")
+
+          s = p.read_text()
+
+          if "isCoreLibraryDesugaringEnabled" in s or "coreLibraryDesugaringEnabled" in s:
+              print("Desugaring already enabled")
+          else:
+              if p.suffix == ".kts":
+                  needle = "compileOptions {"
+                  replacement = """compileOptions {
+                  isCoreLibraryDesugaringEnabled = true"""
+              else:
+                  needle = "compileOptions {"
+                  replacement = """compileOptions {
+                  coreLibraryDesugaringEnabled true"""
+
+              if needle not in s:
+                  raise SystemExit("compileOptions block not found")
+
+              s = s.replace(needle, replacement, 1)
+              p.write_text(s)
+
+          if p.suffix == ".kts":
+              dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+          else:
+              dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+
+          if dependency not in s:
+              marker = "dependencies {"
+              if marker not in s:
+                  raise SystemExit("dependencies block not found")
+              s = s.replace(marker, marker + "\n    " + dependency, 1)
+
+          p.write_text(s)
+          print("Core library desugaring configured")
+          PY
 
       - name: Get dependencies
         run: flutter pub get
